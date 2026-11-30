@@ -1,0 +1,255 @@
+@startuml
+set namespaceSeparator none
+!theme plain
+hide empty members
+
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName "Segoe UI"
+skinparam defaultFontSize 12
+skinparam roundcorner 5
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam nodesep 14
+skinparam ranksep 20
+skinparam linetype polyline
+
+skinparam package {
+    BackgroundColor #F8FAFC
+    BorderColor #94A3B8
+    FontColor #1E293B
+    FontStyle bold
+}
+
+skinparam class {
+    BackgroundColor #FFFFFF
+    BorderColor #475569
+    HeaderBackgroundColor #EFF6FF
+    FontColor #0F172A
+    AttributeFontColor #334155
+    ArrowColor #334155
+}
+
+skinparam interface {
+    BackgroundColor #F0FDF4
+    BorderColor #16A34A
+    HeaderBackgroundColor #DCFCE7
+}
+
+skinparam enum {
+    BackgroundColor #FFFBEB
+    BorderColor #D97706
+    HeaderBackgroundColor #FEF3C7
+}
+
+package "negocio" {
+    class Main {
+        + {static} main(args: String[]): void
+    }
+
+    class Menu {
+        - servicio: ConcesionariaService
+        - teclado: Scanner
+        + iniciar(): void
+        - mostrarMenu(): void
+        - agregarVehiculo(): void
+        - listarStock(): void
+        - buscarVehiculo(): void
+        - eliminarVehiculo(): void
+        - listarPorTipo(): void
+        - mostrarLista(vehiculos: List<Vehiculo>): void
+        - mostrarVehiculo(v: Vehiculo): void
+        - mostrarOpciones(opciones: Object[]): void
+        - leerCarroceria(): TipoCarroceria
+        - leerTexto(mensaje: String): String
+        - leerEntero(mensaje: String): Integer
+        - leerDecimal(mensaje: String): Double
+        - leerEnteroEnRango(mensaje: String, min: int, max: int): Integer
+        - leerSiNo(mensaje: String): Boolean
+    }
+}
+
+package "disenio.enums" {
+    together {
+        enum EstadoVehiculo {
+            NUEVO
+            USADO
+            - descripcion: String
+            ~ EstadoVehiculo(descripcion: String)
+            + getDescripcion(): String
+        }
+
+        enum TipoVehiculo {
+            AUTOMOVIL
+            CAMIONETA
+            MOTOCICLETA
+            - descripcion: String
+            ~ TipoVehiculo(descripcion: String)
+            + getDescripcion(): String
+        }
+
+        enum TipoCarroceria {
+            SEDAN
+            HATCHBACK
+            COUPE
+            SUV
+            PICKUP
+        }
+
+        enum EstiloMoto {
+            NAKED
+            SPORT
+            CUSTOM
+            SCOOTER
+            TRAIL
+        }
+    }
+}
+
+package "disenio.excepciones" {
+    class DatosInvalidosException extends Exception {
+        + DatosInvalidosException(mensaje: String)
+    }
+
+    class VehiculoDuplicadoException extends Exception {
+        + VehiculoDuplicadoException(mensaje: String)
+    }
+
+    class VehiculoNoEncontradoException extends Exception {
+        + VehiculoNoEncontradoException(mensaje: String)
+    }
+}
+
+package "disenio.interfaces" {
+    interface Cotizable {
+        + calcularPrecioFinal(): Double
+    }
+
+    interface Identificable {
+        + getId(): Integer
+    }
+}
+
+package "disenio.clases" {
+    class ConcesionariaService {
+        - repositorio: RepositorioGenerico<Vehiculo>
+        - archivo: ArchivoCSV
+        - {static} RUTA_ARCHIVO: String
+        + agregarVehiculo(vehiculo: Vehiculo): void
+        + eliminarVehiculo(id: Integer): void
+        + buscarPorId(id: Integer): Vehiculo
+        + listarTodos(): List<Vehiculo>
+        + listarPorTipo(tipo: TipoVehiculo): List<Vehiculo>
+        + obtenerProximoId(): Integer
+        + cargarStock(): void
+        + guardarStock(): void
+        - validar(v: Vehiculo): void
+    }
+
+    class "RepositorioGenerico<T extends Identificable>" as RepositorioGenerico {
+        - elementos: Map<Integer, T>
+        + agregar(elemento: T): void
+        + buscarPorId(id: Integer): T
+        + eliminar(id: Integer): void
+        + existe(id: Integer): boolean
+        + listar(): List<T>
+    }
+
+    class ArchivoCSV {
+        - {static} SEPARADOR: String
+        + guardar(vehiculos: List<Vehiculo>, ruta: String): void
+        + cargar(ruta: String): List<Vehiculo>
+        - convertirALinea(v: Vehiculo): String
+        - convertirAVehiculo(linea: String): Vehiculo
+    }
+
+    abstract class Vehiculo implements Identificable, Cotizable {
+        - id: Integer
+        - marca: String
+        - modelo: String
+        - anio: Integer
+        - color: String
+        - precioBase: Double
+        - estado: EstadoVehiculo
+        - kilometraje: Integer
+        + Vehiculo()
+        + Vehiculo(id: Integer, marca: String, modelo: String,\n   anio: Integer, color: String, precioBase: Double,\n   estado: EstadoVehiculo, kilometraje: Integer)
+        + {abstract} getTipo(): TipoVehiculo
+        # aplicarDescuentoPorUso(precio: Double): Double
+        + getId(): Integer
+        + setId(id: Integer): void
+        + getMarca(): String
+        + setMarca(marca: String): void
+        + getModelo(): String
+        + setModelo(modelo: String): void
+        + getAnio(): Integer
+        + setAnio(anio: Integer): void
+        + getColor(): String
+        + setColor(color: String): void
+        + getPrecioBase(): Double
+        + setPrecioBase(precioBase: Double): void
+        + getEstado(): EstadoVehiculo
+        + setEstado(estado: EstadoVehiculo): void
+        + getKilometraje(): Integer
+        + setKilometraje(kilometraje: Integer): void
+        + equals(o: Object): boolean
+        + hashCode(): int
+        + toString(): String
+    }
+
+    class Automovil extends Vehiculo {
+        - carroceria: TipoCarroceria
+        - cantidadPuertas: int
+        + Automovil()
+        + Automovil(id: Integer, marca: String, modelo: String,\n   anio: Integer, color: String, precioBase: Double,\n   estado: EstadoVehiculo, kilometraje: Integer,\n   carroceria: TipoCarroceria, cantidadPuertas: int)
+        + getCarroceria(): TipoCarroceria
+        + setCarroceria(carroceria: TipoCarroceria): void
+        + getCantidadPuertas(): int
+        + setCantidadPuertas(cantidadPuertas: int): void
+        + getTipo(): TipoVehiculo
+        + calcularPrecioFinal(): Double
+        + toString(): String
+    }
+
+    class Camioneta extends Vehiculo {
+        - carroceria: TipoCarroceria
+        - traccion4x4: Boolean
+        + Camioneta()
+        + Camioneta(id: Integer, marca: String, modelo: String,\n   anio: Integer, color: String, precioBase: Double,\n   estado: EstadoVehiculo, kilometraje: Integer,\n   carroceria: TipoCarroceria, traccion4x4: Boolean)
+        + getCarroceria(): TipoCarroceria
+        + setCarroceria(carroceria: TipoCarroceria): void
+        + getTraccion4x4(): Boolean
+        + setTraccion4x4(traccion4x4: Boolean): void
+        + getTipo(): TipoVehiculo
+        + calcularPrecioFinal(): Double
+        + toString(): String
+    }
+
+    class Motocicleta extends Vehiculo {
+        - estilo: EstiloMoto
+        - cilindrada: Integer
+        + Motocicleta()
+        + Motocicleta(id: Integer, marca: String, modelo: String,\n   anio: Integer, color: String, precioBase: Double,\n   estado: EstadoVehiculo, kilometraje: Integer,\n   estilo: EstiloMoto, cilindrada: Integer)
+        + getEstilo(): EstiloMoto
+        + setEstilo(estilo: EstiloMoto): void
+        + getCilindrada(): Integer
+        + setCilindrada(cilindrada: Integer): void
+        + getTipo(): TipoVehiculo
+        + calcularPrecioFinal(): Double
+        + toString(): String
+    }
+}
+
+' Composición y agregación (flechas sólidas cortas)
+Menu *-- ConcesionariaService
+ConcesionariaService *-- RepositorioGenerico
+ConcesionariaService *-- ArchivoCSV
+RepositorioGenerico o-- Identificable
+
+' Dependencias (punteadas sin etiquetas largas para evitar rodeos)
+Main ..> Menu
+ArchivoCSV ..> Vehiculo
+ConcesionariaService ..> DatosInvalidosException
+ConcesionariaService ..> VehiculoDuplicadoException
+ConcesionariaService ..> VehiculoNoEncontradoException
+
+@enduml
